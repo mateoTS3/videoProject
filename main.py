@@ -17,35 +17,7 @@ from manim import *
 #         self.play(green_square.animate.set_fill(RED, opacity=0.5))
 
 class Gradient(ThreeDScene):
-    def recursive_points(f,df,x0,y0,h,n):
-        '''
-        f: function that returns float
-        df: gradient of function that returns np.array of of two vector components
-        x0: initial x value
-        y0: initial y value
-        h: step size
-        n: iterate from p_0 to p_n
-        '''
-
-        # define list of points and add p_0
-        points = [np.array([x0, y0, f(x0, y0)])]
-
-        # recursively add points to the list
-        for i in range(n):
-            p = points[-1] # get p(n-1)
-            d = df(p[0], p[1]) # get gradient value at p(n-1)
-            
-            p_new = np.array([p[0] + h * d[0], p[1] + h * d[1], 0]) # add new coordinates
-            p_new[2] = f(p_new[0], p_new[1]) # add function value to new point
-
-            points.append(p_new)
-
-        return points
-
-        
-
     def construct(self):
-
         axes = ThreeDAxes(
             x_range=[-6,6],
             y_range=[-6,6],
@@ -145,16 +117,40 @@ class Gradient(ThreeDScene):
         self.play(Create(curve_x))
         self.play(Create(vector_x))
         vector_x_copy = vector_x.copy()
+        self.move_camera(
+            phi=90 * DEGREES,
+            theta=-90 * DEGREES,
+            zoom=1.5,
+            run_time=1
+        ) # Move camera perpendicular to x partial
         self.play(Transform(vector_x, tan_x))
         self.wait(1)
+        self.move_camera(   
+            phi=45 * DEGREES, 
+            theta=-120 * DEGREES, 
+            zoom=1.2, 
+            run_time=2
+        ) # Revert camera position
 
         # y partials
         self.play(FadeOut(curve_x), FadeOut(vector_x), Transform(surface, surface3))
         self.play(Create(curve_y))
         self.play(Create(vector_y))
         vector_y_copy = vector_y.copy()
+        self.move_camera(
+            phi=90 * DEGREES,
+            theta=-180 * DEGREES,
+            zoom=1.5,
+            run_time=1
+        ) # Move camera perpendicular to y partial
         self.play(Transform(vector_y, tan_y))
         self.wait(1)
+        self.move_camera(   
+            phi=45 * DEGREES, 
+            theta=-120 * DEGREES, 
+            zoom=1.2, 
+            run_time=2
+        ) # Revert camera position
 
         # zoom on point
         self.play(FadeOut(curve_y), FadeOut(vector_y), Transform(surface, original_surface))
@@ -176,7 +172,7 @@ class Gradient(ThreeDScene):
         # move to better angle
         self.move_camera(
             phi=80 * DEGREES,
-            theta=-45 * DEGREES,
+            theta=1.17974626919 - PI / 2, # Angle perpendicular to direction of gradient vector
             zoom=3,
             run_time=4
         )
@@ -184,8 +180,134 @@ class Gradient(ThreeDScene):
 
 
 
+class GradientField(ThreeDScene):
+    def construct(self):
+        
+        # Axes
+        axes = ThreeDAxes(
+            x_range=[-2,2],
+            y_range=[-2,2],
+            z_range=[-2,2]
+        )
+        labels = axes.get_axis_labels(x_label="x", y_label="y", z_label="z")
+        
+        # Surface
+        surface = Surface(
+            lambda u, v: np.array([
+                u,
+                v,
+                u * v
+            ]),
+            u_range=[-2, 2],
+            v_range=[-2, 2],
+            resolution=(8, 8),
+            checkerboard_colors=[RED_D, RED_E],
+            fill_opacity=0.8
+        )
+        
+        # First three vectors to show gradient at arbitrary points
+        v1 = Vector([-1, 0.5, 1 * 1 + 0.5 * 0.5], color=GREEN).shift(np.array([0.5, -1, -0.5]))
+        v2 = Vector([-0.5, 1.5, 0.5 * 0.5 + 1.5 * 1.5], color=GREEN).shift(np.array([1.5, -0.5, -0.75]))
+        v3 = Vector([0.5, 0.5, 0.5 * 0.5 + 0.5 * 0.5], color=GREEN).shift(np.array([0.5, 0.5, 0.25]))
+        
+        # Vector field of gradient vectors
+        three_d_field = []
+        for i in range(9):
+            for j in range(9):
+                p_x = -2 + i / 2
+                p_y = -2 + j / 2
+                three_d_field.append(Vector([p_y / 4, p_x / 4, (p_x * p_x + p_y * p_y) / 4], color=GREEN).shift(np.array([p_x, p_y, p_x * p_y])))
+
+        two_d_field = []
+        for i in range(9):
+            for j in range(9):
+                p_x = -2 + i / 2
+                p_y = -2 + j / 2
+                two_d_field.append(Vector([p_y / 4, p_x / 4, 0], color=GREEN).shift(np.array([p_x, p_y, 0])))
+        
+        
+        # ANIMATIONS
+        self.play(FadeIn(axes), Write(labels), Create(surface))
+        self.move_camera(
+                    phi=60 * DEGREES, 
+                    theta=-75 * DEGREES, 
+                    zoom=1.8, 
+                    run_time=3
+                )
+        
+        # reveal gradient vectors at arbitrary points
+        self.play(Write(v1))
+        self.wait(1)
+        self.play(Transform(v1, v2))
+        self.wait(1)
+        self.play(Transform(v1, v3))
+        self.wait(1)
+        
+        # zoom in on final point
+        self.move_camera(
+            phi=75 * DEGREES,
+            theta=-45 * DEGREES,
+            zoom=3,
+            frame_center=(0.5, 0.5, 0.25),
+            run_time=2
+        )
+        self.wait(1)
+        self.play(FadeOut(v1))
+        
+        # Switch angle to view gradient field
+        self.move_camera(
+            phi=20 * DEGREES,
+            theta=-80 * DEGREES,
+            zoom=1.5,
+            frame_center=(0, 0, 0),
+            run_time=2
+        )
+        
+        # Make 3D gradient field
+        for v in three_d_field:
+            self.play(Write(v), run_time=0.02)
+        
+        self.wait(1)
+        
+        # Transform to 2D vector field
+        self.play(FadeOut(surface))
+        for n in range(len(three_d_field)):
+            self.play(Transform(three_d_field[n], two_d_field[n]), run_time=0.02)
+            
+        self.move_camera(
+            phi=0 * DEGREES,
+            theta=-90 * DEGREES,
+            zoom=1.8,
+            run_time=2
+        )
+        self.wait(2)
+        
 
 
+
+def recursive_points(f,df,x0,y0,h,n):
+        '''
+        f: function that returns float
+        df: gradient of function that returns np.array of of two vector components
+        x0: initial x value
+        y0: initial y value
+        h: step size
+        n: iterate from p_0 to p_n
+        '''
+    
+        # define list of points and add p_0
+        points = [np.array([x0, y0, f(x0, y0)])]
+    
+        # recursively add points to the list
+        for i in range(n):
+            p = points[-1] # get p(n-1)
+            d = df(p[0], p[1]) # get gradient value at p(n-1)
+    
+            p_new = np.array([p[0] + h * d[0], p[1] + h * d[1], 0]) # add new coordinates
+            p_new[2] = f(p_new[0], p_new[1]) # add function value to new point
+    
+            points.append(p_new)
+    
 def main():
     print("Hello from videoProject!")
 

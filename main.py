@@ -16,6 +16,18 @@ from manim import *
 #         self.play(green_square.animate.scale(0.5))
 #         self.play(green_square.animate.set_fill(RED, opacity=0.5))
 
+class Intro(Scene):
+    def construct(self):
+        title = Text("Steepest Ascent/Descent with Gradient", font_size=55, color=BLUE)
+        subtitle = Text("A video by Mateo Tarango-Sho and Ryan Bhattarai", font_size=30).next_to(title, DOWN)
+        
+        self.play(Write(title))
+
+        self.play(Write(subtitle))
+        self.wait(2)
+        
+        self.play(FadeOut(title), FadeOut(subtitle))
+
 class Gradient(ThreeDScene):
     def construct(self):
         axes = ThreeDAxes(
@@ -282,6 +294,18 @@ class GradientField(ThreeDScene):
         )
         self.wait(2)
         
+
+
+class RecursiveSolution(ThreeDScene):
+    def construct(self):
+        axes = Axes(
+            x_range=[-2,2],
+            y_range=[-2,2],
+        )
+        
+        gradient = VectorField(
+            
+        )
 
 
 

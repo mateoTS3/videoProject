@@ -28,6 +28,8 @@ class Intro(Scene):
         
         self.play(FadeOut(title), FadeOut(subtitle))
 
+
+
 class Gradient(ThreeDScene):
     def construct(self):
         axes = ThreeDAxes(
@@ -221,6 +223,8 @@ class GradientField(ThreeDScene):
         v1 = Vector([-1, 0.5, 1 * 1 + 0.5 * 0.5], color=GREEN).shift(np.array([0.5, -1, -0.5]))
         v2 = Vector([-0.5, 1.5, 0.5 * 0.5 + 1.5 * 1.5], color=GREEN).shift(np.array([1.5, -0.5, -0.75]))
         v3 = Vector([0.5, 0.5, 0.5 * 0.5 + 0.5 * 0.5], color=GREEN).shift(np.array([0.5, 0.5, 0.25]))
+        v3_neg = Vector([-0.5, -0.5, -0.5 * 0.5 - 0.5 * 0.5], color=BLUE).shift(np.array([0.5, 0.5, 0.25]))
+        v3_copy = v3.copy()
         
         # Vector field of gradient vectors
         three_d_field = []
@@ -243,7 +247,7 @@ class GradientField(ThreeDScene):
         self.move_camera(
                     phi=60 * DEGREES, 
                     theta=-75 * DEGREES, 
-                    zoom=1.8, 
+                    zoom=1.8,
                     run_time=3
                 )
         
@@ -254,6 +258,9 @@ class GradientField(ThreeDScene):
         self.wait(1)
         self.play(Transform(v1, v3))
         self.wait(1)
+        self.play(Transform(v1, v3_neg))
+        self.wait(1)
+        self.play(Transform(v1, v3_copy))
         
         # zoom in on final point
         self.move_camera(
@@ -294,21 +301,8 @@ class GradientField(ThreeDScene):
         )
         self.wait(2)
         
-
-
-class RecursiveSolution(ThreeDScene):
-    def construct(self):
-        axes = Axes(
-            x_range=[-2,2],
-            y_range=[-2,2],
-        )
         
-        gradient = VectorField(
-            
-        )
-
-
-
+        
 def recursive_points(f,df,x0,y0,h,n):
         '''
         f: function that returns float
@@ -331,6 +325,125 @@ def recursive_points(f,df,x0,y0,h,n):
             p_new[2] = f(p_new[0], p_new[1]) # add function value to new point
     
             points.append(p_new)
+
+        return points
+
+
+
+class RecursiveSolution(ThreeDScene):
+    def construct(self):
+        axes = Axes(
+            x_range=[-3,3],
+            y_range=[-3,3],
+        )
+        
+        surface = Surface(
+            lambda u, v: np.array([
+                u,
+                v,
+                (u ** 2 - v ** 2) / 2
+            ]),
+            u_range=[-3, 3],
+            v_range=[-3, 3],
+            resolution=(8, 8),
+            checkerboard_colors=[RED_D, RED_E],
+            fill_opacity=0.8
+        )
+        
+        vectorField2D = VGroup()
+        vectorField3D = VGroup()
+        for i in [-2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5]:
+            for j in [-2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5]:
+                vectorField2D.add(Vector([i / 4, -j / 4, 0], color=WHITE).shift(np.array([i, j, 0])))
+                vectorField3D.add(Vector([i / 4, -j / 4, 0], color=WHITE).shift(np.array([i, j, (i ** 2 - j ** 2) / 2])))
+
+        points_pos = recursive_points(lambda x, y: (x ** 2 - y ** 2) / 2, lambda x, y: np.array([x, -y]), x0=0.5, y0=-1, h=0.2, n=5)
+        points_neg = recursive_points(lambda x, y: (x ** 2 - y ** 2) / 2, lambda x, y: np.array([-x, y]), x0=0.5, y0=-1, h=0.2, n=5)
+        
+        dots_pos = []
+        dots_neg = []
+        vectors_pos = []
+        vectors_neg = []
+        
+        start = Dot([0.5, -1, (0.5 ** 2 - (-1) ** 2) / 2], color=YELLOW, radius=0.05)
+        
+        for p in points_pos:
+            dots_pos.append(Dot(p, color=GREEN_D, radius = 0.02))
+            vectors_pos.append(Vector([p[0] / 5, -p[1] / 5, 0], color=GREEN_E).shift(np.array([p[0], p[1], p[2]])))
+            
+        for p in points_neg:
+            dots_neg.append(Dot(p, color=BLUE_D, radius = 0.02))
+            vectors_neg.append(Vector([-p[0] / 5, p[1] / 5, 0], color=BLUE_E).shift(np.array([p[0], p[1], p[2]])))
+            
+
+
+        # ANIMATIONS
+        
+        # create vector field from surface
+        self.move_camera(
+            phi=40 * DEGREES,
+            theta=-60 * DEGREES,
+            zoom=1,
+            run_time=0.1
+        )
+        self.play(Create(surface), Create(axes))
+        self.wait(2)
+        self.play(Create(vectorField3D))
+        self.move_camera(
+            phi=0 * DEGREES,
+            theta=-90 * DEGREES,
+            zoom=1.5,
+            run_time=2
+        )
+        self.play(FadeOut(surface), Transform(vectorField3D, vectorField2D))
+        
+        # recursive solution
+        self.play(Create(start))
+        self.wait(2)
+        self.move_camera(
+            zoom=10,
+            frame_center=(points_pos[0][0], points_pos[0][1], 0)
+        )
+        
+        for i in range(len(points_pos) - 1):
+            if (i == 0):
+                self.wait(1)
+                self.play(Create(vectors_pos[i]), run_time=1)
+                self.play(Transform(dots_pos[i], dots_pos[i + 1]), run_time=1)
+                self.move_camera(
+                    frame_center=(points_pos[i + 1][0], points_pos[i + 1][1], 0),
+                    run_time=1
+                )
+                self.wait(1)
+            else:
+                self.play(Create(vectors_pos[i]), run_time=0.2)
+                self.play(Transform(dots_pos[i], dots_pos[i + 1]), run_time=0.2)
+                self.move_camera(
+                    frame_center=(points_pos[i + 1][0], points_pos[i + 1][1], 0),
+                    run_time=0.2
+                )
+        self.wait(2)
+            
+        self.move_camera(
+            frame_center=(points_neg[0][0], points_neg[0][1], 0)
+        )
+        for i in range(len(points_neg) - 1):
+            self.play(Create(vectors_neg[i]), run_time=0.2)
+            self.play(Transform(dots_neg[i], dots_neg[i + 1]), run_time=0.2)
+            self.move_camera(
+                frame_center=(points_neg[i + 1][0], points_neg[i + 1][1], 0),
+                run_time=0.2
+            )
+        self.wait(2)
+        
+        # zoom out
+        self.move_camera(
+            zoom=2,
+            frame_center=(0.5, -1, 0)
+        )
+        self.wait(2)
+            
+
     
 def main():
     print("Hello from videoProject!")

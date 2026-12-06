@@ -423,7 +423,7 @@ class RecursiveSolution(ThreeDScene):
                     run_time=0.2
                 )
         self.wait(2)
-            
+
         self.move_camera(
             frame_center=(points_neg[0][0], points_neg[0][1], 0)
         )
@@ -442,7 +442,100 @@ class RecursiveSolution(ThreeDScene):
             frame_center=(0.5, -1, 0)
         )
         self.wait(2)
-            
+        
+        
+
+class ExplicitSolution(ThreeDScene):
+    def construct(self):
+        axes = Axes(
+            x_range=[-3,3],
+            y_range=[-3,3],
+        )
+        
+        surface = Surface(
+            lambda u, v: np.array([
+                u,
+                v,
+                (u ** 2 - v ** 2) / 2
+            ]),
+            u_range=[-3, 3],
+            v_range=[-3, 3],
+            resolution=(8, 8),
+            checkerboard_colors=[RED_D, RED_E],
+            fill_opacity=0.8
+        )
+        
+        # math solutions
+        function = MathTex(r"f(x,y) = \frac{x^2 - y^2}{2}", font_size=50, color=ORANGE).shift(3 * UP)
+        partial_x = MathTex(r"\frac{\partial f}{\partial x}=f_x(x,y)=x", font_size=50).next_to(function, DOWN)
+        partial_y = MathTex(r"\frac{\partial f}{\partial y}=f_y(x,y)=-y", font_size=50).next_to(partial_x, DOWN)
+        
+        simplified_x = MathTex(r"f_x=x", font_size=50, color=ORANGE).shift(3 * UP).shift(5 * LEFT)
+        simplified_y = MathTex(r"f_y=-y", font_size=50, color=ORANGE).next_to(simplified_x, DOWN)
+        
+        dif_eq_x = MathTex(r"\frac{dx}{dt}=x", font_size=50, color=WHITE).shift(3 * UP).shift(LEFT)
+        dif_eq_y = MathTex(r"\frac{dy}{dt}=-y", font_size=50, color=WHITE).shift(3 * UP).shift(3 * RIGHT)
+        
+        sep_vars_x = MathTex(r"\frac{dx}{x}=dt", font_size=50, color=WHITE).next_to(dif_eq_x, DOWN)
+        sep_vars_y = MathTex(r"\frac{dy}{-y}=dt", font_size=50, color=WHITE).next_to(dif_eq_y, DOWN)
+        
+        int_sep_vars_x = MathTex(r"\int \frac{dx}{x}=\int dt", font_size=50, color=WHITE).next_to(sep_vars_x, 0)
+        int_sep_vars_y = MathTex(r"\int \frac{dy}{-y}=\int dt", font_size=50, color=WHITE).next_to(sep_vars_y, 0)
+        
+        integrated_x = MathTex(r"\ln|x|=t+C_1", font_size=50, color=WHITE).next_to(int_sep_vars_x, DOWN)
+        integrated_y = MathTex(r"\ln|y|=-t+C_2", font_size=50, color=WHITE).next_to(int_sep_vars_y, DOWN)
+        
+        solve_for_x_1 = MathTex(r"x=e^{t+C_1}", font_size=50, color=WHITE).next_to(integrated_x, DOWN)
+        solve_for_y_1 = MathTex(r"y=e^{-t+C_2}", font_size=50, color=WHITE).next_to(integrated_y, DOWN)
+        
+        solve_for_x_2 = MathTex(r"x=C_1e^t", font_size=50, color=WHITE).next_to(solve_for_x_1, 0)
+        solve_for_y_2 = MathTex(r"y=C_2e^{-t}", font_size=50, color=WHITE).next_to(solve_for_y_1, 0)
+        
+        parametric_eq = MathTex(r"r(t)=(x(t),y(t))", font_size=50, color=ORANGE).shift(5 * LEFT)
+        parametric_start = MathTex(r"r(0)=(0.5,-1)", font_size=50, color=ORANGE).next_to(parametric_eq, DOWN)
+        x_start = MathTex(r"x(0)=0.5", font_size=50, color=ORANGE).next_to(parametric_start, DOWN)
+        y_start = MathTex(r"y(0)=-1", font_size=50, color=ORANGE).next_to(x_start, DOWN)
+        
+        x_final_eq = MathTex(r"x(t)=0.5e^t", font_size=50, color=BLUE).shift(DOWN * 2).shift(LEFT)
+        y_final_eq = MathTex(r"y(t)=-e^{-t}", font_size=50, color=BLUE).shift(DOWN * 2).shift(RIGHT * 3)
+        
+        underline = Line(start=x_final_eq.get_left() + 0.5 * DOWN, end=y_final_eq.get_right() + 0.5 * DOWN, color=BLUE)
+        
+        # ANIMATIONS
+        self.play(Write(function))
+        self.play(Write(partial_x))
+        self.play(Write(partial_y))
+        self.wait(2)
+        self.play(FadeOut(function), Transform(partial_x, simplified_x), Transform(partial_y, simplified_y))
+        self.wait(2)
+        self.play(Transform(simplified_x, dif_eq_x), Transform(simplified_y, dif_eq_y))
+        self.wait(2)
+        self.play(Transform(dif_eq_x, sep_vars_x), Transform(dif_eq_y, sep_vars_y))
+        self.wait(2)
+        self.play(FadeOut(dif_eq_x), FadeOut(dif_eq_y), Transform(sep_vars_x, int_sep_vars_x), Transform(sep_vars_y, int_sep_vars_y))
+        self.play(Transform(int_sep_vars_x, integrated_x), Transform(int_sep_vars_y, integrated_y))
+        self.wait(2)
+        self.play(Transform(integrated_x, solve_for_x_1), Transform(integrated_y, solve_for_y_1))
+        self.wait(1)
+        self.play(FadeOut(integrated_x), FadeOut(integrated_y), Transform(solve_for_x_1, solve_for_x_2), Transform(solve_for_y_1, solve_for_y_2))
+        self.wait(2)
+        self.play(Write(parametric_eq))
+        self.wait(1)
+        self.play(Write(parametric_start), Write(x_start), Write(y_start))
+        self.wait(2)
+        self.play(Transform(solve_for_x_2, x_final_eq), Transform(solve_for_y_2, y_final_eq))
+        self.play(Create(underline))
+        self.wait(2)
+
+        # self.move_camera(
+        #     phi=50 * DEGREES,
+        #     theta=-110 * DEGREES,
+        #     zoom=1,
+        #     run_time=0.1,
+        #     frame_center=[2,-1,0]
+        # )
+        # self.play(Create(surface), Create(axes))
+
 
     
 def main():

@@ -626,11 +626,16 @@ class SolutionVisualized(ThreeDScene):
         self.play(Transform(vectorField, surface))
         self.wait(1)
         self.play(Transform(start, start3d), Transform(parametric_pos, parametric_pos_3d), Transform(parametric_neg, parametric_neg_3d))
-        self.wait(3)
+        self.wait(0.5)
         self.move_camera(
-            theta=-109 * DEGREES,
+            theta=70 * DEGREES,
             run_time=8
         )
+        self.move_camera(
+            theta=-111 * DEGREES,
+            run_time=8
+        )
+        self.wait(1)
 
 def main():
     print("Hello from videoProject!")

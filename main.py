@@ -368,11 +368,11 @@ class RecursiveSolution(ThreeDScene):
         start = Dot([0.5, -1, (0.5 ** 2 - (-1) ** 2) / 2], color=YELLOW, radius=0.05)
         
         for p in points_pos:
-            dots_pos.append(Dot(p, color=GREEN_D, radius = 0.02))
+            dots_pos.append(Dot((p[0], p[1], 0), color=GREEN_D, radius = 0.02))
             vectors_pos.append(Vector([p[0] / 5, -p[1] / 5, 0], color=GREEN_E).shift(np.array([p[0], p[1], p[2]])))
             
         for p in points_neg:
-            dots_neg.append(Dot(p, color=BLUE_D, radius = 0.02))
+            dots_neg.append(Dot((p[0], p[1], 0), color=BLUE_D, radius = 0.02))
             vectors_neg.append(Vector([-p[0] / 5, p[1] / 5, 0], color=BLUE_E).shift(np.array([p[0], p[1], p[2]])))
             
 
@@ -527,17 +527,111 @@ class ExplicitSolution(ThreeDScene):
         self.play(Create(underline))
         self.wait(2)
 
-        # self.move_camera(
-        #     phi=50 * DEGREES,
-        #     theta=-110 * DEGREES,
-        #     zoom=1,
-        #     run_time=0.1,
-        #     frame_center=[2,-1,0]
-        # )
-        # self.play(Create(surface), Create(axes))
 
 
-    
+class SolutionVisualized(ThreeDScene):
+    def construct(self):
+        axes = Axes(
+            x_range=[-3,3],
+            y_range=[-3,3],
+        )
+        
+        surface = Surface(
+            lambda u, v: np.array([
+                u,
+                v,
+                (u ** 2 - v ** 2) / 2
+            ]),
+            u_range=[-3, 3],
+            v_range=[-3, 3],
+            resolution=(8, 8),
+            checkerboard_colors=[RED_D, RED_E],
+            fill_opacity=0.5
+        )
+        
+        vectorField = VGroup()
+        for i in [-2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5]:
+            for j in [-2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5]:
+                vectorField.add(Vector([i / 4, -j / 4, 0], color=WHITE).shift(np.array([i, j, 0])))
+
+        points_pos = recursive_points(lambda x, y: (x ** 2 - y ** 2) / 2, lambda x, y: np.array([x, -y]), x0=0.5, y0=-1, h=0.2, n=5)
+        points_neg = recursive_points(lambda x, y: (x ** 2 - y ** 2) / 2, lambda x, y: np.array([-x, y]), x0=0.5, y0=-1, h=0.2, n=5)
+        
+        dots_pos = VGroup()
+        dots_neg = VGroup()
+        
+        start = Dot([0.5, -1, 0], color=YELLOW, radius=0.1)
+        start3d = Dot([0.5, -1, (0.5 ** 2 - (-1) ** 2) / 2], color=YELLOW, radius=0.05)
+        
+        for p in points_pos:
+            if (p[0] != points_pos[0][0]):
+                dots_pos.add(Dot((p[0], p[1], 0), color=GREEN_D, radius = 0.05))
+            
+        for p in points_neg:
+            if (p[0] != points_neg[0][0]):
+                dots_neg.add(Dot((p[0], p[1], 0), color=BLUE_D, radius = 0.05))
+                
+        equation1 = MathTex(r"r(t)=(x(t),y(t))", font_size=40, color=ORANGE).shift(2 * UP).shift(5.5 * RIGHT)
+        equation2 = MathTex(r"r(t)=(0.5e^t,-e^{-t})", font_size=40, color=ORANGE).next_to(equation1, DOWN)
+        
+        parametric_pos = ParametricFunction(
+            lambda t: np.array([0.5 * np.exp(t), -np.exp(-t), 0]), 
+            t_range=[0, 2],
+            color=GREEN
+        )
+        parametric_neg = ParametricFunction(
+            lambda t: np.array([0.5 * np.exp(t), -np.exp(-t), 0]), 
+            t_range=[-1.3, 0],
+            color=BLUE
+        )
+        
+        parametric_pos_3d = ParametricFunction(
+            lambda t: np.array([0.5 * np.exp(t), -np.exp(-t), ((0.5 * np.exp(t)) ** 2 - (np.exp(-t)) ** 2) / 2]),
+            t_range=[0, 2],
+            color=GREEN
+        )
+        parametric_neg_3d = ParametricFunction(
+            lambda t: np.array([0.5 * np.exp(t), -np.exp(-t), ((0.5 * np.exp(t)) ** 2 - (np.exp(-t)) ** 2) / 2]),
+            t_range=[-1.3, 0],
+            color=BLUE
+        )
+
+        # ANIMATIONS
+        self.move_camera(
+            zoom=1.2,
+            run_time=0.1
+        )
+        self.play(Create(axes), Create(vectorField))
+        self.play(Create(start), Create(dots_pos), Create(dots_neg))
+        self.wait(1)
+        self.move_camera(
+            frame_center=(2, 0, 0),
+            run_time=1
+        )
+        self.play(Write(equation1))
+        self.play(Write(equation2))
+        self.wait(2)
+        self.play(Create(parametric_pos))
+        self.wait(2)
+        self.play(Create(parametric_neg))
+        self.wait(2)
+        
+        self.play(FadeOut(dots_pos), FadeOut(dots_neg), FadeOut(equation1), FadeOut(equation2))
+        self.move_camera(
+            phi=40 * DEGREES,
+            theta=-110 * DEGREES,
+            frame_center=(0,0,0),
+            run_time=2
+        )
+        self.play(Transform(vectorField, surface))
+        self.wait(1)
+        self.play(Transform(start, start3d), Transform(parametric_pos, parametric_pos_3d), Transform(parametric_neg, parametric_neg_3d))
+        self.wait(3)
+        self.move_camera(
+            theta=-109 * DEGREES,
+            run_time=8
+        )
+
 def main():
     print("Hello from videoProject!")
 
